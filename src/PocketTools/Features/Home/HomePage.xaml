@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:local="clr-namespace:PocketTools.Features.Home"
+             x:Class="PocketTools.Features.Home.HomePage"
+             x:DataType="local:HomeViewModel"
+             Title="Pocket Tools">
+
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="Settings" Command="{Binding OpenSettingsCommand}">
+            <ToolbarItem.IconImageSource>
+                <FontImageSource Glyph="⚙" Size="24" Color="{StaticResource White}" />
+            </ToolbarItem.IconImageSource>
+        </ToolbarItem>
+    </ContentPage.ToolbarItems>
+
+    <Grid RowDefinitions="Auto,*" Padding="12,8,12,0">
+        <SearchBar Text="{Binding SearchText}" Placeholder="Search tools" />
+
+        <CollectionView Grid.Row="1"
+                        ItemsSource="{Binding Groups}"
+                        IsGrouped="True"
+                        SelectionMode="None">
+            <CollectionView.ItemsLayout>
+                <GridItemsLayout Orientation="Vertical" Span="3" HorizontalItemSpacing="8" VerticalItemSpacing="8" />
+            </CollectionView.ItemsLayout>
+
+            <CollectionView.GroupHeaderTemplate>
+                <DataTemplate x:DataType="local:ToolGroup">
+                    <Label Text="{Binding Name}" Style="{StaticResource SectionHeader}" Margin="4,16,0,4" />
+                </DataTemplate>
+            </CollectionView.GroupHeaderTemplate>
+
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="local:ToolTile">
+                    <Border Style="{StaticResource Tile}"
+                            SemanticProperties.Description="{Binding Description}">
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding OpenToolCommand, Source={RelativeSource AncestorType={x:Type local:HomeViewModel}}, x:DataType=local:HomeViewModel}"
+                                                  CommandParameter="{Binding .}" />
+                        </Border.GestureRecognizers>
+                        <Grid RowDefinitions="Auto,Auto">
+                            <Image Source="{Binding Icon}" HeightRequest="44" WidthRequest="44" HorizontalOptions="Center" />
+                            <Label Text="★"
+                                   Style="{StaticResource FavouriteBadge}"
+                                   IsVisible="{Binding IsFavourite}" />
+                            <Label Grid.Row="1"
+                                   Text="{Binding Name}"
+                                   Style="{StaticResource TileLabel}" />
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+
+            <CollectionView.EmptyView>
+                <Label Text="No tools match your search."
+                       Style="{StaticResource Caption}"
+                       HorizontalOptions="Center"
+                       Margin="0,32" />
+            </CollectionView.EmptyView>
+        </CollectionView>
+    </Grid>
+</ContentPage>

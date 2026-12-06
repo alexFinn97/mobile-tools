@@ -1,0 +1,40 @@
+# Dependabot version updates: one grouped pull request a month per ecosystem, against master.
+# Read the breaking changes before merging a major bump (e.g. xunit 3, a new action major).
+
+version: 2
+updates:
+  # The actions in .github/workflows.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    target-branch: "master"
+    schedule:
+      interval: "monthly"
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+
+  # NuGet packages for the app and the test project. Microsoft.Maui.Controls follows the
+  # installed MAUI workload ($(MauiVersion)), so it isn't listed and won't be bumped here.
+  - package-ecosystem: "nuget"
+    directories:
+      - "/src/PocketTools"
+      - "/src/PocketTools.Core.Tests"
+    target-branch: "master"
+    schedule:
+      interval: "monthly"
+    groups:
+      nuget:
+        patterns:
+          - "*"
+
+  # The SDK version in global.json. A move to a new .NET major also needs the TargetFrameworks
+  # and the MAUI workload changed together, so majors are ignored here.
+  - package-ecosystem: "dotnet-sdk"
+    directory: "/"
+    target-branch: "master"
+    schedule:
+      interval: "monthly"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]

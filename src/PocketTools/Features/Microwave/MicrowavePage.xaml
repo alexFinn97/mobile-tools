@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<tools:ToolPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                xmlns:tools="clr-namespace:PocketTools.Tools"
+                xmlns:local="clr-namespace:PocketTools.Features.Microwave"
+                x:Class="PocketTools.Features.Microwave.MicrowavePage"
+                x:DataType="local:MicrowaveViewModel">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="16">
+
+            <!-- Package wattage -->
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="Package instructions are for" Style="{StaticResource SectionHeader}" />
+                    <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding Presets}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="local:WattagePreset">
+                                <Button Text="{Binding Label}"
+                                        Style="{StaticResource Chip}"
+                                        Margin="0,0,8,8"
+                                        Command="{Binding SelectPresetCommand, Source={RelativeSource AncestorType={x:Type local:MicrowaveViewModel}}, x:DataType=local:MicrowaveViewModel}"
+                                        CommandParameter="{Binding .}">
+                                    <Button.Triggers>
+                                        <DataTrigger TargetType="Button" Binding="{Binding IsSelected}" Value="True">
+                                            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+                                            <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource Black}}" />
+                                            <Setter Property="BorderColor" Value="Transparent" />
+                                        </DataTrigger>
+                                    </Button.Triggers>
+                                </Button>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </FlexLayout>
+                    <HorizontalStackLayout Spacing="8">
+                        <Label Text="Other:" VerticalOptions="Center" />
+                        <Entry Text="{Binding PackageWattsText}"
+                               Keyboard="Numeric"
+                               Placeholder="800"
+                               WidthRequest="90"
+                               HorizontalTextAlignment="End" />
+                        <Label Text="W" VerticalOptions="Center" />
+                    </HorizontalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Your wattage -->
+            <Border Style="{StaticResource Card}">
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                    <VerticalStackLayout VerticalOptions="Center">
+                        <Label Text="Your microwave" Style="{StaticResource SectionHeader}" />
+                        <Label Text="Saved for next time" Style="{StaticResource Caption}" />
+                    </VerticalStackLayout>
+                    <Entry Grid.Column="1"
+                           Text="{Binding YourWattsText}"
+                           Keyboard="Numeric"
+                           Placeholder="900"
+                           WidthRequest="90"
+                           HorizontalTextAlignment="End" />
+                    <Label Grid.Column="2" Text="W" VerticalOptions="Center" />
+                </Grid>
+            </Border>
+
+            <!-- Stages -->
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="Package cooking time" Style="{StaticResource SectionHeader}" />
+                    <VerticalStackLayout Spacing="12" BindableLayout.ItemsSource="{Binding Stages}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="local:CookStageViewModel">
+                                <Grid ColumnDefinitions="Auto,70,Auto,70,Auto,*,Auto"
+                                      RowDefinitions="Auto,Auto"
+                                      ColumnSpacing="6">
+                                    <Label Grid.ColumnSpan="6"
+                                           Text="{Binding Number, StringFormat='Stage {0}'}"
+                                           Style="{StaticResource Caption}"
+                                           IsVisible="{Binding CanRemove}" />
+                                    <Entry Grid.Row="1" Grid.Column="1"
+                                           Text="{Binding MinutesText}"
+                                           Keyboard="Numeric"
+                                           Placeholder="0"
+                                           HorizontalTextAlignment="End" />
+                                    <Label Grid.Row="1" Grid.Column="2" Text="min" VerticalOptions="Center" />
+                                    <Entry Grid.Row="1" Grid.Column="3"
+                                           Text="{Binding SecondsText}"
+                                           Keyboard="Numeric"
+                                           Placeholder="0"
+                                           HorizontalTextAlignment="End" />
+                                    <Label Grid.Row="1" Grid.Column="4" Text="sec" VerticalOptions="Center" />
+                                    <Label Grid.Row="1" Grid.Column="5"
+                                           Text="{Binding ResultText, StringFormat='→ {0}'}"
+                                           Style="{StaticResource StageResult}"
+                                           HorizontalOptions="End"
+                                           VerticalOptions="Center" />
+                                    <Button Grid.Row="1" Grid.Column="6"
+                                            Text="✕"
+                                            Style="{StaticResource IconButton}"
+                                            IsVisible="{Binding CanRemove}"
+                                            SemanticProperties.Description="Remove stage"
+                                            Command="{Binding RemoveStageCommand, Source={RelativeSource AncestorType={x:Type local:MicrowaveViewModel}}, x:DataType=local:MicrowaveViewModel}"
+                                            CommandParameter="{Binding .}" />
+                                </Grid>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                    <Button Text="+ Add stage (e.g. after stirring)"
+                            Style="{StaticResource TextButton}"
+                            HorizontalOptions="Start"
+                            Command="{Binding AddStageCommand}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Result -->
+            <Border Style="{StaticResource ResultCard}">
+                <VerticalStackLayout Spacing="4" HorizontalOptions="Center">
+                    <Label Text="{Binding YourWattsText, StringFormat='Cook for this long at {0} W'}"
+                           Style="{StaticResource ResultCaption}"
+                           HorizontalTextAlignment="Center" />
+                    <Label Text="{Binding TotalText}"
+                           Style="{StaticResource ResultValue}"
+                           HorizontalTextAlignment="Center" />
+                    <Label Text="Total of all stages — see each stage above"
+                           Style="{StaticResource ResultCaption}"
+                           HorizontalTextAlignment="Center"
+                           IsVisible="{Binding HasMultipleStages}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Label Text="{Binding WattsError}"
+                   Style="{StaticResource ErrorText}"
+                   IsVisible="{Binding WattsError, Converter={StaticResource IsNotNullConverter}}" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+</tools:ToolPage>
