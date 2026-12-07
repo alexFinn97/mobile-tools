@@ -53,8 +53,18 @@ src/PocketTools.Core.Tests/         xUnit tests for Core
   ```
 - Android SDK and JDK 17. If they're in a non-default location, Visual Studio and `dotnet build` find them through
   the registry values `AndroidSdkDirectory` / `JavaSdkDirectory` under `HKCU\SOFTWARE\Novell\Mono for Android`
-  (the same values VS's **Tools → Options → Xamarin → Android Settings** page edits).
-  To (re)install the SDK packages the app needs, substituting your own paths:
+  (the same values VS's **Tools → Options → Xamarin → Android Settings** page edits). Set them once, substituting
+  your own paths:
+  ```powershell
+  reg add "HKCU\SOFTWARE\Novell\Mono for Android" /v AndroidSdkDirectory /t REG_SZ /d "<android-sdk>" /f
+  ```
+  ```powershell
+  reg add "HKCU\SOFTWARE\Novell\Mono for Android" /v JavaSdkDirectory /t REG_SZ /d "<jdk>" /f
+  ```
+  Check them with `reg query "HKCU\SOFTWARE\Novell\Mono for Android"`. Without them, `dotnet test src/PocketTools.slnx`
+  fails with `XA5300: The Android SDK directory could not be found` (the Core tests still run and pass).
+  Builds read the values each time, so open terminals pick them up straight away; restart Visual Studio if it's open.
+  To (re)install the SDK packages the app needs (this doesn't set the registry values):
   ```powershell
   dotnet build src/PocketTools/PocketTools.csproj -t:InstallAndroidDependencies -f net10.0-android -p:AndroidSdkDirectory=<android-sdk> -p:JavaSdkDirectory=<jdk> -p:AcceptAndroidSDKLicenses=True
   ```
