@@ -51,15 +51,13 @@ src/PocketTools.Core.Tests/         xUnit tests for Core
   ```powershell
   dotnet workload install maui-android
   ```
-- Android SDK at `E:\Android\sdk` and JDK 17 at `E:\Android\jdk`, kept off C:. Both Visual Studio and `dotnet build`
-  find them through the registry values `AndroidSdkDirectory` / `JavaSdkDirectory` under
-  `HKCU\SOFTWARE\Novell\Mono for Android` (the same values VS's **Tools → Options → Xamarin → Android Settings** page edits).
-  To (re)install the SDK packages the app needs:
+- Android SDK and JDK 17. If they're in a non-default location, Visual Studio and `dotnet build` find them through
+  the registry values `AndroidSdkDirectory` / `JavaSdkDirectory` under `HKCU\SOFTWARE\Novell\Mono for Android`
+  (the same values VS's **Tools → Options → Xamarin → Android Settings** page edits).
+  To (re)install the SDK packages the app needs, substituting your own paths:
   ```powershell
-  dotnet build src/PocketTools/PocketTools.csproj -t:InstallAndroidDependencies -f net10.0-android -p:AndroidSdkDirectory=E:\Android\sdk -p:JavaSdkDirectory=E:\Android\jdk -p:AcceptAndroidSDKLicenses=True
+  dotnet build src/PocketTools/PocketTools.csproj -t:InstallAndroidDependencies -f net10.0-android -p:AndroidSdkDirectory=<android-sdk> -p:JavaSdkDirectory=<jdk> -p:AcceptAndroidSDKLicenses=True
   ```
-- NuGet packages are cached on E: via the user environment variable `NUGET_PACKAGES=E:\NuGet\packages`
-  (restart Visual Studio after setting it).
 
 Command line:
 
@@ -81,12 +79,12 @@ drop-down (Android Local Devices) and press F5.
 
 **Wi-Fi** (phone and PC on the same network):
 1. Developer options → Wireless debugging → **Pair device with pairing code**.
-2. On the PC (adb lives in `E:\Android\sdk\platform-tools`):
+2. On the PC (adb lives in `<android-sdk>\platform-tools`):
    ```powershell
-   E:\Android\sdk\platform-tools\adb.exe pair <ip>:<pairing-port> <pairing-code>
+   adb pair <ip>:<pairing-port> <pairing-code>
    ```
    ```powershell
-   E:\Android\sdk\platform-tools\adb.exe connect <ip>:<port-shown-on-wireless-debugging-screen>
+   adb connect <ip>:<port-shown-on-wireless-debugging-screen>
    ```
 3. The phone then appears in Visual Studio's run target list; press F5.
 
