@@ -81,25 +81,50 @@ dotnet build src/PocketTools/PocketTools.csproj -f net10.0-android
 
 ## Running on the phone
 
-**One-time phone setup:** Settings → About phone → Software information → tap **Build number** 7 times to enable
-Developer options. Then Settings → Developer options → turn on **USB debugging** and/or **Wireless debugging**.
+### 1. Set up the phone (once)
 
-**USB:** plug the phone in, accept the "Allow USB debugging?" prompt, pick the phone in Visual Studio's run target
-drop-down (Android Local Devices) and press F5.
+1. **Turn off Auto Blocker** (Samsung): Settings → Security and privacy → **Auto Blocker** → off. While it's on,
+   USB debugging is blocked. Turning it back on later also turns USB debugging off again.
+2. **Enable Developer options:** Settings → About phone → Software information → tap **Build number** 7 times.
+3. **Enable debugging:** Settings → Developer options → turn on **USB debugging** (and/or **Wireless debugging**).
+
+### 2. Connect the phone
+
+`adb` is in `<android-sdk>\platform-tools`. Add that folder to `PATH`, or call it by its full path.
+
+**USB:**
+1. Plug the phone in and unlock it.
+2. On the phone, tick **Always allow from this computer** and tap **Allow** on the *Allow USB debugging?* prompt.
+3. Check the PC sees it:
+   ```powershell
+   adb devices
+   ```
+   The phone should be listed as `device`. If it says `unauthorized`, the prompt wasn't accepted: unplug and
+   replug, or use Developer options → *Revoke USB debugging authorisations* and try again. If nothing is listed,
+   try another cable or choose *Transferring files* in the phone's USB notification.
 
 **Wi-Fi** (phone and PC on the same network):
 1. Developer options → Wireless debugging → **Pair device with pairing code**.
-2. On the PC (adb lives in `<android-sdk>\platform-tools`):
+2. On the PC, using the IP, port and code shown on the phone:
    ```powershell
    adb pair <ip>:<pairing-port> <pairing-code>
    ```
    ```powershell
    adb connect <ip>:<port-shown-on-wireless-debugging-screen>
    ```
-3. The phone then appears in Visual Studio's run target list; press F5.
+3. `adb devices` should now list the phone.
 
-A Debug deploy installs the app on the phone and it stays there after you unplug, but debug builds are slower
-and larger than a release build.
+### 3. Install and run the app
+
+**Command line** – builds, installs and launches the app on the connected phone (the first run takes a minute or two):
+```powershell
+dotnet build src/PocketTools/PocketTools.csproj -t:Run -f net10.0-android
+```
+
+**Visual Studio** – pick the phone in the run target drop-down (*Android Local Devices*) and press F5. This also
+attaches the debugger.
+
+The app stays installed after you unplug. Debug builds are slower and larger than a release build.
 
 ## Signed release APK (later)
 
