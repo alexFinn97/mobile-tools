@@ -83,8 +83,13 @@ dotnet build src/PocketTools/PocketTools.csproj -f net10.0-android
 
 ### 1. Set up the phone (once)
 
-1. **Turn off Auto Blocker** (Samsung): Settings → Security and privacy → **Auto Blocker** → off. While it's on,
-   USB debugging is blocked. Turning it back on later also turns USB debugging off again.
+1. **Turn off Auto Blocker** (Samsung): Settings → Security and privacy → **Auto Blocker** → off (confirm with your
+   PIN or fingerprint). While it's on, USB debugging is blocked and APKs can't be installed from a file manager.
+   If your One UI version shows separate options, turning off just *Block commands via USB cable* may be enough;
+   turn off *Maximum restrictions* first if it's on, as it locks the others.
+   Auto Blocker protects against malicious USB connections (e.g. public charging points) and unofficial app installs,
+   so consider turning it back on when you're not developing. Doing so turns USB debugging off, so you'll need to
+   switch it on again next time.
 2. **Enable Developer options:** Settings → About phone → Software information → tap **Build number** 7 times.
 3. **Enable debugging:** Settings → Developer options → turn on **USB debugging** (and/or **Wireless debugging**).
 
@@ -126,6 +131,25 @@ attaches the debugger.
 
 The app stays installed after you unplug. Debug builds are slower and larger than a release build.
 
+### 4. Disconnecting
+
+It's safe to unplug at any time; the app keeps working without the PC (`-t:Run` doesn't attach a debugger).
+
+- **Don't use *Clear storage* / *Clear data* on a debug build.** Debug builds keep the app's .NET assemblies in
+  the app's data folder (for fast redeploys), so clearing it makes the app crash on launch. Reconnect and run the
+  install command again to fix it.
+- **Background processes on the PC:** the `adb` server keeps running after any `adb` command (Windows may say a
+  device service is still connected when you unplug), and the C# compiler server stays loaded for a few minutes
+  after a build. Both are harmless and restart when needed. To stop them:
+  ```powershell
+  adb kill-server
+  ```
+  ```powershell
+  dotnet build-server shutdown
+  ```
+- The phone remembers the PC once you've ticked *Always allow*. If it shows as `unauthorized` again, accept the
+  prompt on the phone again.
+
 ## Signed release APK (later)
 
 Not set up yet. When wanted:
@@ -138,7 +162,8 @@ Not set up yet. When wanted:
    ```powershell
    dotnet publish src/PocketTools/PocketTools.csproj -c Release -f net10.0-android -p:AndroidPackageFormats=apk
    ```
-3. Copy the `-Signed.apk` to the phone and install it (allow "Install unknown apps" for your file manager).
+3. Copy the `-Signed.apk` to the phone and install it (Auto Blocker must be off, and allow "Install unknown apps"
+   for your file manager).
    Bump `ApplicationVersion` in the csproj for each release so it installs as an update.
 
 ## Continuous integration
