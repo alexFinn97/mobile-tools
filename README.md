@@ -25,6 +25,7 @@ src/PocketTools/                    MAUI app (net10.0-android)
   Resources/                        Styles, colours, fonts, icons
 src/PocketTools.Core/               Pure calculation logic (net10.0, no MAUI) – microwave maths, unit catalogue
 src/PocketTools.Core.Tests/         xUnit tests for Core
+docs/TODO.md                        Open items and ideas
 .github/workflows/build.yml         CI: build app + run tests on push/PR to master, upload unsigned APK
 .github/dependabot.yml              Monthly grouped dependency updates
 ```
