@@ -44,8 +44,18 @@ jobs:
       - name: Restore
         run: dotnet restore ${{ env.SOLUTION_PATH }}
 
+      # The SDK components download from dl.google.com, which occasionally drops the connection
+      # mid-download (XAIAD7024 "response ended prematurely"). Retry a few times before failing.
       - name: Install Android SDK dependencies
-        run: dotnet build ${{ env.APP_PROJECT }} -t:InstallAndroidDependencies -f net10.0-android -p:AndroidSdkDirectory="$ANDROID_HOME" -p:AcceptAndroidSDKLicenses=True
+        run: |
+          for attempt in 1 2 3; do
+            if dotnet build ${{ env.APP_PROJECT }} -t:InstallAndroidDependencies -f net10.0-android -p:AndroidSdkDirectory="$ANDROID_HOME" -p:AcceptAndroidSDKLicenses=True; then
+              exit 0
+            fi
+            echo "::warning::Android SDK dependency install failed (attempt $attempt of 3)"
+            [ "$attempt" -lt 3 ] && sleep $((attempt * 30))
+          done
+          exit 1
 
       - name: Build
         run: dotnet build ${{ env.SOLUTION_PATH }} --configuration Release --no-restore
