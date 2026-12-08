@@ -13,23 +13,6 @@ Built with **.NET 10 (LTS)** and **.NET MAUI**, targeting Android 8.0 (API 26) a
 The home screen shows **Favourites** (tap ☆ in a tool's top bar), **Recent** tools and **All tools**, with search.
 Settings (⚙ on the home screen) has the theme (system/light/dark) and your microwave wattage.
 
-## Solution layout
-
-```
-global.json                         .NET SDK pin (10.0.404, rolls forward to later 10.0 feature bands)
-src/PocketTools.slnx
-src/PocketTools/                    MAUI app (net10.0-android)
-  Tools/                            ITool, ToolRegistry, ToolPage base class, AddTool<> registration
-  Services/                         Settings (MAUI Preferences), favourites, recents, theme
-  Features/<Feature>/               One folder per screen: Page (XAML) + ViewModel (+ Tool descriptor)
-  Resources/                        Styles, colours, fonts, icons
-src/PocketTools.Core/               Pure calculation logic (net10.0, no MAUI) – microwave maths, unit catalogue
-src/PocketTools.Core.Tests/         xUnit tests for Core
-docs/TODO.md                        Open items and ideas
-.github/workflows/build.yml         CI: build app + run tests on push/PR to master, upload unsigned APK
-.github/dependabot.yml              Monthly grouped dependency updates
-```
-
 ## Adding a new tool
 
 1. **Logic** – put any calculations in `src/PocketTools.Core/<Area>/` as plain C# and add tests in `src/PocketTools.Core.Tests/`.
