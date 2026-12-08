@@ -4,9 +4,10 @@
                 xmlns:tools="clr-namespace:PocketTools.Tools"
                 xmlns:local="clr-namespace:PocketTools.Features.UnitConverter"
                 x:Class="PocketTools.Features.UnitConverter.UnitConverterPage"
-                x:DataType="local:UnitConverterViewModel">
+                x:DataType="local:UnitConverterViewModel"
+                SafeAreaEdges="None">
 
-    <ScrollView>
+    <ScrollView SafeAreaEdges="None, None, None, Container">
         <VerticalStackLayout Padding="16" Spacing="16">
 
             <Border Style="{StaticResource Card}">

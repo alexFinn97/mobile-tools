@@ -4,9 +4,10 @@
              xmlns:local="clr-namespace:PocketTools.Features.Settings"
              x:Class="PocketTools.Features.Settings.SettingsPage"
              x:DataType="local:SettingsViewModel"
-             Title="Settings">
+             Title="Settings"
+             SafeAreaEdges="None">
 
-    <ScrollView>
+    <ScrollView SafeAreaEdges="None, None, None, Container">
         <VerticalStackLayout Padding="16" Spacing="16">
 
             <Border Style="{StaticResource Card}">

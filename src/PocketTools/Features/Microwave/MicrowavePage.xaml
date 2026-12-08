@@ -4,9 +4,10 @@
                 xmlns:tools="clr-namespace:PocketTools.Tools"
                 xmlns:local="clr-namespace:PocketTools.Features.Microwave"
                 x:Class="PocketTools.Features.Microwave.MicrowavePage"
-                x:DataType="local:MicrowaveViewModel">
+                x:DataType="local:MicrowaveViewModel"
+                SafeAreaEdges="None">
 
-    <ScrollView>
+    <ScrollView SafeAreaEdges="None, None, None, Container">
         <VerticalStackLayout Padding="16" Spacing="16">
 
             <!-- Package wattage -->
