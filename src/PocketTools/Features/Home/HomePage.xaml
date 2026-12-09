@@ -4,7 +4,8 @@
              xmlns:local="clr-namespace:PocketTools.Features.Home"
              x:Class="PocketTools.Features.Home.HomePage"
              x:DataType="local:HomeViewModel"
-             Title="Pocket Tools">
+             Title="Pocket Tools"
+             SafeAreaEdges="None">
 
     <ContentPage.ToolbarItems>
         <ToolbarItem Text="Settings" Command="{Binding OpenSettingsCommand}">
@@ -14,7 +15,9 @@
         </ToolbarItem>
     </ContentPage.ToolbarItems>
 
-    <Grid RowDefinitions="Auto,*" Padding="12,8,12,0">
+    <!-- SafeAreaEdges None: the tool list pads itself for the navigation bar and keyboard (BottomInsetPadding), so it
+         can scroll under the bar. -->
+    <Grid RowDefinitions="Auto,*" Padding="12,8,12,0" SafeAreaEdges="None">
         <SearchBar Text="{Binding SearchText}" Placeholder="Search tools" />
 
         <CollectionView Grid.Row="1"

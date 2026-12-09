@@ -5,7 +5,7 @@
                 xmlns:local="clr-namespace:PocketTools.Features.Microwave"
                 x:Class="PocketTools.Features.Microwave.MicrowavePage"
                 x:DataType="local:MicrowaveViewModel"
-                SafeAreaEdges="None">
+                SafeAreaEdges="None, None, None, SoftInput">
 
     <ScrollView SafeAreaEdges="None, None, None, Container">
         <VerticalStackLayout Padding="16" Spacing="16">

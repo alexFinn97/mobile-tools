@@ -46,10 +46,18 @@ public static class MauiProgram
 
 #if ANDROID
         // Scroll views pad their bottom edge by the navigation bar's height (SafeAreaEdges on each page) so the end
-        // of the content can scroll clear of it. Draw content in that padding too, so it shows through the
+        // of the content can scroll clear of it. (Android scroll views ignore the keyboard region, so the pages
+        // themselves make room for the keyboard.) Draw content in that padding too, so it shows through the
         // transparent navigation bar while scrolling instead of being cut off at its top edge.
         Microsoft.Maui.Handlers.ScrollViewHandler.Mapper.AppendToMapping("DrawUnderNavigationBar",
             (handler, _) => handler.PlatformView.SetClipToPadding(false));
+
+        // SafeAreaEdges doesn't apply to collection views (the home grid), so they pad themselves the same way.
+        Microsoft.Maui.Controls.Handlers.Items.CollectionViewHandler.Mapper.AppendToMapping("DrawUnderNavigationBar",
+            (handler, _) => BottomInsetPadding.Attach(handler.PlatformView));
+
+        // Colour the status bar strip to match the top bar (see PocketShellRenderer).
+        builder.ConfigureMauiHandlers(handlers => handlers.AddHandler<Shell, PocketShellRenderer>());
 #endif
 
 #if DEBUG

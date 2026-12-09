@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- View tag marking a list already padded by BottomInsetPadding. -->
+    <item name="bottom_inset_padding" type="id" />
+</resources>

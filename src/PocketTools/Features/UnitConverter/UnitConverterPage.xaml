@@ -5,7 +5,7 @@
                 xmlns:local="clr-namespace:PocketTools.Features.UnitConverter"
                 x:Class="PocketTools.Features.UnitConverter.UnitConverterPage"
                 x:DataType="local:UnitConverterViewModel"
-                SafeAreaEdges="None">
+                SafeAreaEdges="None, None, None, SoftInput">
 
     <ScrollView SafeAreaEdges="None, None, None, Container">
         <VerticalStackLayout Padding="16" Spacing="16">
