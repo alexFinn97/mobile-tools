@@ -113,7 +113,8 @@ dotnet build src/PocketTools/PocketTools.csproj -t:Run -f net10.0-android
 **Visual Studio** – pick the phone in the run target drop-down (*Android Local Devices*) and press F5. This also
 attaches the debugger.
 
-The app stays installed after you unplug. Debug builds are slower and larger than a release build.
+The app stays installed after you unplug. Debug builds are slower and larger than a release build; for everyday use,
+install a signed release instead (see [Release builds](#release-builds-signed-apk-over-usb)).
 
 ### 4. Disconnecting
 
@@ -134,23 +135,92 @@ It's safe to unplug at any time; the app keeps working without the PC (`-t:Run` 
 - The phone remembers the PC once you've ticked *Always allow*. If it shows as `unauthorized` again, accept the
   prompt on the phone again.
 
-## Signed release APK (later)
+## Release builds (signed APK over USB)
 
-Not set up yet. When wanted:
-1. Create a keystore (keep it and its passwords **out of the repo** – `*.keystore`/`*.jks` are git-ignored):
+A release build is optimised and doesn't depend on the PC (no fast-deployment files, so *Clear storage* is safe).
+It's signed with your own key, and installed from the PC over USB with `adb`, using the phone setup and connection
+from [Running on the phone](#running-on-the-phone).
+
+### 1. Create the keystore (once)
+
+The keystore holds your signing key. **Every release must be signed with it**: if it's lost, the app can't be
+updated any more and has to be uninstalled (wiping its data) before a new key's build will install.
+
+1. Create it outside the repo, in `%USERPROFILE%\keys\` (`keytool` is in `<jdk>\bin`):
    ```powershell
-   keytool -genkeypair -v -keystore pockettools.keystore -alias pockettools -keyalg RSA -keysize 2048 -validity 10000
+   New-Item -ItemType Directory -Force "$env:USERPROFILE\keys"
    ```
-2. Uncomment the signing `PropertyGroup` in `src/PocketTools/PocketTools.csproj`, supplying the passwords through
-   environment variables, then:
    ```powershell
-   dotnet publish src/PocketTools/PocketTools.csproj -c Release -f net10.0-android -p:AndroidPackageFormats=apk
+   & "<jdk>\bin\keytool.exe" -genkeypair -v -keystore "$env:USERPROFILE\keys\pockettools.keystore" -alias pockettools -keyalg RSA -keysize 2048 -validity 10000
    ```
-3. Copy the `-Signed.apk` to the phone and install it (Auto Blocker must be off, and allow "Install unknown apps"
-   for your file manager).
-   Bump `ApplicationVersion` in the csproj for each release so it installs as an update.
+   It asks for a password and your name/organisation details (any values will do). The same password protects the
+   keystore and the key.
+2. **Back up** the keystore file and its password, e.g. in your password manager. Never commit them
+   (`*.keystore`/`*.jks` are git-ignored).
+
+### 2. Versions
+
+The version comes from a git tag on `master` in the form `vMAJOR.MINOR.PATCH`, e.g. `v1.2.3`:
+- Android shows it as `1.2.3`.
+- The build number Android compares for updates is `MAJOR×10000 + MINOR×100 + PATCH` (`v1.2.3` → `10203`), so keep
+  MINOR and PATCH below 100. Android only installs a release over an existing one if the build number is higher.
+
+### 3. Publish
+
+Commit everything on `master`, tag the commit and push the tag:
+```powershell
+git tag v1.0.0
+```
+```powershell
+git push origin v1.0.0
+```
+Then publish:
+```powershell
+.\scripts\publish-release.ps1
+```
+It asks for the keystore password (used for this build only, never stored) and prints the path of the signed APK,
+`artifacts\release\<tag>\com.alex.pockettools-Signed.apk`. If the build can't find the Android SDK or JDK, pass
+`-AndroidSdkDirectory <android-sdk> -JavaSdkDirectory <jdk>`.
+
+The script refuses to publish if:
+- the current branch isn't `master`;
+- there are uncommitted changes;
+- the current commit has no `vX.Y.Z` tag, or MINOR/PATCH is 100 or more;
+- the keystore isn't at `%USERPROFILE%\keys\pockettools.keystore` (pass `-KeystorePath` if you keep it elsewhere).
+
+### 4. Install
+
+Connect the phone as in [Connect the phone](#2-connect-the-phone).
+
+**First install:** a debug build installed from Visual Studio or `-t:Run` is signed with a different key, so the
+release can't install over it. Uninstall it first (this deletes its favourites, recents and settings):
+```powershell
+adb uninstall com.alex.pockettools
+```
+```powershell
+adb install "artifacts\release\v1.0.0\com.alex.pockettools-Signed.apk"
+```
+
+**Updates:** commit, tag a higher version, publish, then install over the old one. The app's data is kept:
+```powershell
+adb install -r "artifacts\release\v1.0.1\com.alex.pockettools-Signed.apk"
+```
+
+**Going back to a debug build** (F5 or `-t:Run`) on the same phone works the same way in reverse: uninstall the
+release first, losing its data.
+
+### Troubleshooting
+
+- `INSTALL_FAILED_UPDATE_INCOMPATIBLE`: the installed app was signed with a different key (usually a debug build).
+  Uninstall it first, as above.
+- `INSTALL_FAILED_VERSION_DOWNGRADE`: the installed version has a higher build number. Tag a higher version.
+- `XA4310: $(AndroidSigningKeyStore) file ... could not be found` or `Keystore passwords not set` from the build:
+  the release signing settings (`-p:SignRelease=true`) are meant to be used through the script, which checks the
+  keystore and supplies the password.
 
 ## Continuous integration
 
 `.github/workflows/build.yml` runs on every push and pull request to `master`: installs the MAUI Android workload,
-builds the solution in Release, runs the tests and uploads an unsigned APK as a build artifact.
+builds the solution in Release, runs the tests and uploads the Release APKs as a build artifact. These only check that
+the build works: one is unsigned and the other (`-Signed.apk`) is signed with a temporary debug key made on the
+runner, so it can't update a release install.

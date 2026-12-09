@@ -29,18 +29,28 @@
 	</PropertyGroup>
 
 	<!--
-	Signed release APK (not set up yet; see README "Signed release APK").
-	Keep the keystore outside the repo and pass the passwords through environment variables.
-
-	<PropertyGroup Condition="'$(Configuration)' == 'Release'">
+	Signed release APK, only when asked for with -p:SignRelease=true (scripts/publish-release.ps1 does this; see the
+	README section "Release builds"). Other Release builds, including CI, are unaffected.
+	The keystore stays outside the repo, and the passwords come from environment variables the script sets for its
+	own run only.
+	-->
+	<PropertyGroup Condition="'$(Configuration)' == 'Release' And '$(SignRelease)' == 'true'">
 		<AndroidPackageFormats>apk</AndroidPackageFormats>
 		<AndroidKeyStore>true</AndroidKeyStore>
-		<AndroidSigningKeyStore>$(USERPROFILE)\keys\pockettools.keystore</AndroidSigningKeyStore>
+		<AndroidSigningKeyStore Condition="'$(AndroidSigningKeyStore)' == ''">$(USERPROFILE)\keys\pockettools.keystore</AndroidSigningKeyStore>
 		<AndroidSigningKeyAlias>pockettools</AndroidSigningKeyAlias>
 		<AndroidSigningStorePass>env:POCKETTOOLS_KEYSTORE_PASS</AndroidSigningStorePass>
 		<AndroidSigningKeyPass>env:POCKETTOOLS_KEY_PASS</AndroidSigningKeyPass>
 	</PropertyGroup>
-	-->
+
+	<!-- Fail early and clearly instead of building a debug-signed APK or failing at the signing step. (A missing
+	     keystore is already reported by the Android SDK as XA4310.) -->
+	<Target Name="CheckReleaseSigning" BeforeTargets="Build" Condition="'$(SignRelease)' == 'true'">
+		<Error Condition="'$(Configuration)' != 'Release'"
+		       Text="SignRelease=true only works with -c Release (this build is $(Configuration))." />
+		<Error Condition="'$(POCKETTOOLS_KEYSTORE_PASS)' == '' Or '$(POCKETTOOLS_KEY_PASS)' == ''"
+		       Text="Keystore passwords not set. Run scripts/publish-release.ps1, which asks for the password." />
+	</Target>
 
 	<ItemGroup>
 		<!-- App Icon -->

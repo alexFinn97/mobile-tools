@@ -1,8 +1,10 @@
 name: Build and test
 
 # Builds the Android app and runs the Core unit tests on every push and pull request to master.
-# The APK it uploads is an unsigned Release build, for checking that a build works. To install on
-# a phone, deploy from Visual Studio for now (see README); a signed APK comes later.
+# The uploaded APKs are Release builds for checking that a build works: one unsigned, and one
+# (-Signed.apk) signed with a temporary debug key made on the runner. That key differs from the
+# release key, so it can't update a release install. For phone installs, see the README section
+# "Release builds".
 
 on:
   push:
@@ -63,7 +65,7 @@ jobs:
       - name: Test
         run: dotnet test ${{ env.SOLUTION_PATH }} --configuration Release --no-build
 
-      - name: Publish APK (unsigned)
+      - name: Publish APK (not release-signed)
         run: dotnet publish ${{ env.APP_PROJECT }} --configuration Release --framework net10.0-android -p:AndroidPackageFormats=apk --output artifacts
 
       - name: Upload APK

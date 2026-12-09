@@ -1,0 +1,168 @@
+<#
+.SYNOPSIS
+    Publishes a signed release APK of Pocket Tools for installing over USB with adb.
+
+.DESCRIPTION
+    The version comes from the git tag on the current commit, which must be vMAJOR.MINOR.PATCH:
+      - the version shown in Android is MAJOR.MINOR.PATCH;
+      - the build number Android compares for updates is MAJOR*10000 + MINOR*100 + PATCH (v1.2.3 -> 10203),
+        so MINOR and PATCH must stay below 100.
+
+    The script refuses to run unless the current branch is master, there are no uncommitted changes and the current
+    commit is tagged. It asks for the keystore password each run; the password is only passed to this build and is
+    never stored.
+
+    See the README section "Release builds (signed APK over USB)" for the one-time keystore setup and installing.
+
+.PARAMETER KeystorePath
+    The release keystore. Defaults to %USERPROFILE%\keys\pockettools.keystore.
+
+.PARAMETER AndroidSdkDirectory
+    Optional Android SDK folder, for when the SDK location isn't set in the registry (see the README).
+
+.PARAMETER JavaSdkDirectory
+    Optional JDK folder, for when the JDK location isn't set in the registry (see the README).
+
+.EXAMPLE
+    .\scripts\publish-release.ps1
+#>
+[CmdletBinding()]
+param(
+    [string] $KeystorePath = (Join-Path $env:USERPROFILE 'keys\pockettools.keystore'),
+    [string] $AndroidSdkDirectory,
+    [string] $JavaSdkDirectory
+)
+
+$ErrorActionPreference = 'Stop'
+
+function Stop-Release([string] $Message) {
+    Write-Host "Not publishing: $Message" -ForegroundColor Red
+    exit 1
+}
+
+# Runs git and returns its output, or $null if it fails. Windows PowerShell turns a native command's stderr into
+# errors (fatal under 'Stop'), so git's own messages are dropped and only the result is checked.
+function Invoke-Git {
+    $ErrorActionPreference = 'Continue'
+    $output = & git @args 2>$null
+    if ($LASTEXITCODE -ne 0) { return $null }
+    return $output
+}
+
+$repoRoot = Split-Path -Parent $PSScriptRoot
+$project = Join-Path $repoRoot 'src\PocketTools\PocketTools.csproj'
+
+# --- Checks ------------------------------------------------------------------------------------------------------
+
+if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
+    Stop-Release 'git was not found. Install Git for Windows or add it to PATH.'
+}
+
+Push-Location $repoRoot
+try {
+    $branch = Invoke-Git rev-parse --abbrev-ref HEAD
+    if (-not $branch) {
+        Stop-Release "this doesn't look like a git repository: $repoRoot"
+    }
+    $branch = "$branch".Trim()
+    if ($branch -ne 'master') {
+        Stop-Release "releases are made from master, but the current branch is '$branch'."
+    }
+
+    $changes = Invoke-Git status --porcelain
+    if ($changes) {
+        Stop-Release "there are uncommitted changes. Commit or stash them first:`n$($changes -join "`n")"
+    }
+
+    $tag = Invoke-Git describe --tags --exact-match --match 'v*' HEAD
+    if (-not $tag) {
+        Stop-Release "the current commit has no version tag. Tag it first, e.g.:`n  git tag v1.0.0`n  git push origin v1.0.0"
+    }
+    $tag = "$tag".Trim()
+}
+finally {
+    Pop-Location
+}
+
+if ($tag -notmatch '^v(\d+)\.(\d+)\.(\d+)$') {
+    Stop-Release "tag '$tag' isn't in the form vMAJOR.MINOR.PATCH (e.g. v1.2.3)."
+}
+$major = [int] $Matches[1]
+$minor = [int] $Matches[2]
+$patch = [int] $Matches[3]
+if ($minor -ge 100 -or $patch -ge 100) {
+    Stop-Release "minor and patch must be below 100 (tag '$tag'), because the build number is MAJOR*10000 + MINOR*100 + PATCH."
+}
+
+if (-not (Test-Path -LiteralPath $KeystorePath -PathType Leaf)) {
+    Stop-Release "keystore not found at '$KeystorePath'. Create it as described in the README, or pass -KeystorePath."
+}
+
+# --- Version -----------------------------------------------------------------------------------------------------
+
+$displayVersion = "$major.$minor.$patch"
+$buildNumber = $major * 10000 + $minor * 100 + $patch
+if ($buildNumber -lt 1) {
+    Stop-Release 'the build number must be at least 1, so the tag must be above v0.0.0.'
+}
+
+Write-Host "Publishing Pocket Tools $displayVersion (build $buildNumber) from $tag"
+
+# --- Password ----------------------------------------------------------------------------------------------------
+
+$securePassword = Read-Host -AsSecureString 'Keystore password'
+$bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($securePassword)
+try {
+    $password = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr)
+}
+finally {
+    [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr)
+}
+if (-not $password) {
+    Stop-Release 'no password entered.'
+}
+
+# --- Publish -----------------------------------------------------------------------------------------------------
+
+$outputDir = Join-Path $repoRoot "artifacts\release\$tag"
+$publishArgs = @(
+    'publish', $project,
+    '-c', 'Release',
+    '-f', 'net10.0-android',
+    '-p:SignRelease=true',
+    "-p:AndroidSigningKeyStore=$KeystorePath",
+    "-p:ApplicationDisplayVersion=$displayVersion",
+    "-p:ApplicationVersion=$buildNumber",
+    '-o', $outputDir
+)
+if ($AndroidSdkDirectory) { $publishArgs += "-p:AndroidSdkDirectory=$AndroidSdkDirectory" }
+if ($JavaSdkDirectory) { $publishArgs += "-p:JavaSdkDirectory=$JavaSdkDirectory" }
+
+# PKCS12 keystores made by keytool use one password for both the store and the key. The csproj reads them from
+# these variables; they're set for this process only and cleared afterwards.
+$env:POCKETTOOLS_KEYSTORE_PASS = $password
+$env:POCKETTOOLS_KEY_PASS = $password
+try {
+    & dotnet @publishArgs
+    $exitCode = $LASTEXITCODE
+}
+finally {
+    Remove-Item Env:POCKETTOOLS_KEYSTORE_PASS, Env:POCKETTOOLS_KEY_PASS -ErrorAction SilentlyContinue
+    $password = $null
+}
+
+if ($exitCode -ne 0) {
+    Write-Host "dotnet publish failed (exit code $exitCode)." -ForegroundColor Red
+    exit $exitCode
+}
+
+$apk = Join-Path $outputDir 'com.alex.pockettools-Signed.apk'
+if (-not (Test-Path -LiteralPath $apk)) {
+    Write-Host "Publish finished, but '$apk' wasn't found. Check $outputDir." -ForegroundColor Red
+    exit 1
+}
+
+Write-Host ''
+Write-Host "Signed APK: $apk" -ForegroundColor Green
+Write-Host 'Install it on the phone connected over USB (keeps the app''s data when updating):'
+Write-Host "  adb install -r `"$apk`""
