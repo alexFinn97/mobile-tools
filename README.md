@@ -178,8 +178,8 @@ Then publish:
 ```powershell
 .\scripts\publish-release.ps1
 ```
-It asks for the keystore password (used for this build only, never stored) and prints the path of the signed APK,
-`artifacts\release\<tag>\com.alex.pockettools-Signed.apk`. If the build can't find the Android SDK or JDK, pass
+It asks for the keystore password (used for this build only, never stored), builds from clean (a couple of minutes),
+checks the APK really is signed and prints its path, `artifacts\release\<tag>\com.alex.pockettools-Signed.apk`. If the build can't find the Android SDK or JDK, pass
 `-AndroidSdkDirectory <android-sdk> -JavaSdkDirectory <jdk>`.
 
 The script refuses to publish if:
@@ -214,6 +214,8 @@ release first, losing its data.
 - `INSTALL_FAILED_UPDATE_INCOMPATIBLE`: the installed app was signed with a different key (usually a debug build).
   Uninstall it first, as above.
 - `INSTALL_FAILED_VERSION_DOWNGRADE`: the installed version has a higher build number. Tag a higher version.
+- `INSTALL_PARSE_FAILED_NO_CERTIFICATES`: the APK isn't signed. Use the APK the script printed; it refuses to finish
+  if the APK it built isn't signed.
 - `XA4310: $(AndroidSigningKeyStore) file ... could not be found` or `Keystore passwords not set` from the build:
   the release signing settings (`-p:SignRelease=true`) are meant to be used through the script, which checks the
   keystore and supplies the password.

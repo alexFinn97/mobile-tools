@@ -124,7 +124,21 @@ if (-not $password) {
 
 # --- Publish -----------------------------------------------------------------------------------------------------
 
+# Always build releases from clean. The Android SDK's signing step only reruns when the package changes, not when
+# the keystore does, so leftovers from an earlier Release build (debug-signed, or unsigned after a failed attempt)
+# would otherwise be published as they are.
+$projectDir = Split-Path -Parent $project
+foreach ($dir in 'bin\Release', 'obj\Release') {
+    $path = Join-Path $projectDir $dir
+    if (Test-Path -LiteralPath $path) {
+        Remove-Item -LiteralPath $path -Recurse -Force
+    }
+}
+
 $outputDir = Join-Path $repoRoot "artifacts\release\$tag"
+if (Test-Path -LiteralPath $outputDir) {
+    Remove-Item -LiteralPath $outputDir -Recurse -Force
+}
 $publishArgs = @(
     'publish', $project,
     '-c', 'Release',
@@ -159,6 +173,14 @@ if ($exitCode -ne 0) {
 $apk = Join-Path $outputDir 'com.alex.pockettools-Signed.apk'
 if (-not (Test-Path -LiteralPath $apk)) {
     Write-Host "Publish finished, but '$apk' wasn't found. Check $outputDir." -ForegroundColor Red
+    exit 1
+}
+
+# Android rejects an APK without a signature (INSTALL_PARSE_FAILED_NO_CERTIFICATES). Signature schemes v2 and later
+# store their signature in a block marked "APK Sig Block 42", so check for it rather than trust the file name.
+$apkText = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($apk))
+if (-not $apkText.Contains('APK Sig Block 42')) {
+    Write-Host "'$apk' isn't signed, so Android won't install it. Check the publish output above." -ForegroundColor Red
     exit 1
 }
 
