@@ -179,7 +179,12 @@ Then publish:
 .\scripts\publish-release.ps1
 ```
 It asks for the keystore password (used for this build only, never stored), builds from clean (a couple of minutes),
-checks the APK really is signed and prints its path, `artifacts\release\<tag>\com.alex.pockettools-Signed.apk`. If the build can't find the Android SDK or JDK, pass
+checks the APK really is signed and prints its path, `artifacts\release\<tag>\com.alex.pockettools-Signed.apk`.
+
+**Entering the password:** type it, or right-click to paste. Ctrl+V doesn't paste into Windows PowerShell's hidden
+prompt (it enters a control character, shown as a single `*`), and the script stops if it sees one. The script checks
+the password against the keystore with `keytool` before building; if it says keytool wasn't found, pass
+`-JavaSdkDirectory <jdk>` to turn that check on. If the build can't find the Android SDK or JDK, pass
 `-AndroidSdkDirectory <android-sdk> -JavaSdkDirectory <jdk>`.
 
 The script refuses to publish if:

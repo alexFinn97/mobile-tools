@@ -121,6 +121,48 @@ finally {
 if (-not $password) {
     Stop-Release 'no password entered.'
 }
+# Ctrl+V doesn't paste into this hidden prompt in Windows PowerShell: it enters a control character instead.
+if ($password -match '[\x00-\x1F]') {
+    Stop-Release 'the password contains a control character, probably from Ctrl+V, which doesn''t paste here. Type the password, or right-click to paste.'
+}
+
+# Check the password against the keystore now, rather than after a few minutes of building.
+function Find-Keytool {
+    $javaHomes = @($JavaSdkDirectory, $env:JAVA_HOME)
+    $registry = Get-ItemProperty -Path 'HKCU:\SOFTWARE\Novell\Mono for Android' -Name JavaSdkDirectory -ErrorAction SilentlyContinue
+    if ($registry) { $javaHomes += $registry.JavaSdkDirectory }
+    foreach ($javaHome in $javaHomes) {
+        if ($javaHome) {
+            $candidate = Join-Path $javaHome 'bin\keytool.exe'
+            if (Test-Path -LiteralPath $candidate) { return $candidate }
+        }
+    }
+    $command = Get-Command keytool -ErrorAction SilentlyContinue
+    if ($command) { return $command.Source }
+    return $null
+}
+
+$keytool = Find-Keytool
+if ($keytool) {
+    $env:POCKETTOOLS_KEYSTORE_PASS = $password
+    try {
+        $ErrorActionPreference = 'Continue'
+        $keytoolOutput = & $keytool -list -keystore $KeystorePath -alias pockettools -storepass:env POCKETTOOLS_KEYSTORE_PASS 2>&1
+        $keytoolExit = $LASTEXITCODE
+    }
+    finally {
+        $ErrorActionPreference = 'Stop'
+        Remove-Item Env:POCKETTOOLS_KEYSTORE_PASS -ErrorAction SilentlyContinue
+    }
+    if ($keytoolExit -ne 0) {
+        $reason = ($keytoolOutput | ForEach-Object { "$_" } | Where-Object { $_ -match 'keytool error' } | Select-Object -First 1)
+        if (-not $reason) { $reason = "keytool exited with code $keytoolExit" }
+        Stop-Release "the keystore didn't accept the password, or has no 'pockettools' key ($reason)."
+    }
+}
+else {
+    Write-Host 'keytool not found (pass -JavaSdkDirectory to enable it), so the password is only checked when signing.' -ForegroundColor Yellow
+}
 
 # --- Publish -----------------------------------------------------------------------------------------------------
 
