@@ -15,6 +15,9 @@ Settings (⚙ on the home screen) has the theme (system/light/dark) and your mic
 
 ## Adding a new tool
 
+For a full walk-through that explains each step, see the tutorial
+[Adding a tool: the Shopping list](docs/tutorials/shopping-list.md). The short version:
+
 1. **Logic** – put any calculations in `src/PocketTools.Core/<Area>/` as plain C# and add tests in `src/PocketTools.Core.Tests/`.
 2. **Descriptor** – create `src/PocketTools/Features/<Tool>/<Tool>Tool.cs` implementing `ITool`
    (`Id` is permanent: it's the route and the favourites/recents key).
